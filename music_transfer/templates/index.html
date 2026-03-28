@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>music-transfer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>music-transfer</h1>
+      <p class="subtitle">Move your music between Spotify and YouTube Music</p>
+    </header>
+
+    <!-- STEP 1: Setup (only shows if not configured) -->
+    <section id="setup-section" class="card {% if configured %}hidden{% endif %}">
+      <h2>1. Connect your API credentials</h2>
+      <p class="hint">One-time setup. Takes about 3 minutes.</p>
+
+      <div class="setup-group">
+        <h3>Spotify</h3>
+        <ol>
+          <li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank">Spotify Developer Dashboard</a></li>
+          <li>Create an app &mdash; set redirect URI to <code>http://localhost:5000/callback/spotify</code></li>
+          <li>Copy the Client ID and Client Secret below</li>
+        </ol>
+        <div class="input-row">
+          <input type="text" id="spotify_client_id" placeholder="Spotify Client ID" value="{{ config.spotify_client_id }}">
+          <input type="password" id="spotify_client_secret" placeholder="Spotify Client Secret" value="{{ config.spotify_client_secret }}">
+        </div>
+      </div>
+
+      <div class="setup-group">
+        <h3>YouTube Music</h3>
+        <ol>
+          <li>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console &gt; Credentials</a></li>
+          <li>Create an OAuth client ID (type: <strong>Web application</strong>)</li>
+          <li>Add <code>http://localhost:5000/callback/youtube</code> as an authorized redirect URI</li>
+          <li>Make sure <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank">YouTube Data API v3</a> is enabled</li>
+        </ol>
+        <div class="input-row">
+          <input type="text" id="google_client_id" placeholder="Google Client ID" value="{{ config.google_client_id }}">
+          <input type="password" id="google_client_secret" placeholder="Google Client Secret" value="{{ config.google_client_secret }}">
+        </div>
+      </div>
+
+      <button class="btn primary" onclick="saveConfig()">Save &amp; Continue</button>
+    </section>
+
+    <!-- Show/edit config link when already configured -->
+    {% if configured %}
+    <p class="config-link">
+      <a href="#" onclick="document.getElementById('setup-section').classList.toggle('hidden'); return false;">Edit API credentials</a>
+    </p>
+    {% endif %}
+
+    <!-- STEP 2: Connect Accounts -->
+    <section id="connect-section" class="card {% if not configured %}dimmed{% endif %}">
+      <h2>Connect your accounts</h2>
+      <div class="connect-row">
+        <div class="service">
+          <div class="service-icon spotify-icon">S</div>
+          <div class="service-info">
+            <strong>Spotify</strong>
+            <span id="spotify-status">
+              {% if spotify_connected %}
+                <span class="connected">Connected</span>
+              {% else %}
+                Not connected
+              {% endif %}
+            </span>
+          </div>
+          {% if spotify_connected %}
+            <button class="btn outline small" onclick="disconnect('spotify')">Disconnect</button>
+          {% else %}
+            <a href="/connect/spotify" class="btn primary">Sign in with Spotify</a>
+          {% endif %}
+        </div>
+
+        <div class="arrow">&#8596;</div>
+
+        <div class="service">
+          <div class="service-icon youtube-icon">Y</div>
+          <div class="service-info">
+            <strong>YouTube Music</strong>
+            <span id="youtube-status">
+              {% if youtube_connected %}
+                <span class="connected">Connected</span>
+              {% else %}
+                Not connected
+              {% endif %}
+            </span>
+          </div>
+          {% if youtube_connected %}
+            <button class="btn outline small" onclick="disconnect('youtube')">Disconnect</button>
+          {% else %}
+            <a href="/connect/youtube" class="btn primary">Sign in with Google</a>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: Transfer -->
+    <section id="transfer-section" class="card {% if not (spotify_connected and youtube_connected) %}dimmed{% endif %}">
+      <h2>Transfer your music</h2>
+
+      <div class="direction-picker">
+        <button class="btn direction active" id="btn-s2y" onclick="setDirection('spotify_to_youtube')">
+          Spotify &rarr; YouTube Music
+        </button>
+        <button class="btn direction" id="btn-y2s" onclick="setDirection('youtube_to_spotify')">
+          YouTube Music &rarr; Spotify
+        </button>
+      </div>
+
+      <div id="library-loading" class="loading hidden">Loading your library...</div>
+
+      <div id="library-content" class="hidden">
+        <div class="library-header">
+          <span id="library-user"></span>
+          <label class="select-all-label">
+            <input type="checkbox" id="select-all" onchange="toggleAll()"> Select all
+          </label>
+        </div>
+
+        <div id="playlist-list" class="playlist-list"></div>
+
+        <button class="btn primary big" id="start-transfer-btn" onclick="startTransfer()">
+          Start Transfer
+        </button>
+      </div>
+    </section>
+
+    <!-- Progress -->
+    <section id="progress-section" class="card hidden">
+      <h2>Transferring...</h2>
+      <div class="progress-bar-container">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+      <div id="progress-text" class="progress-text"></div>
+      <div id="progress-log" class="progress-log"></div>
+      <div id="progress-done" class="hidden">
+        <h3 id="done-message"></h3>
+        <div id="not-found-list" class="not-found-list"></div>
+        <button class="btn primary" onclick="location.reload()">Done</button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    let currentDirection = 'spotify_to_youtube';
+    let libraryData = null;
+
+    function setDirection(dir) {
+      currentDirection = dir;
+      document.getElementById('btn-s2y').classList.toggle('active', dir === 'spotify_to_youtube');
+      document.getElementById('btn-y2s').classList.toggle('active', dir === 'youtube_to_spotify');
+      loadLibrary();
+    }
+
+    async function saveConfig() {
+      const data = {
+        spotify_client_id: document.getElementById('spotify_client_id').value,
+        spotify_client_secret: document.getElementById('spotify_client_secret').value,
+        google_client_id: document.getElementById('google_client_id').value,
+        google_client_secret: document.getElementById('google_client_secret').value,
+      };
+      const resp = await fetch('/save-config', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data),
+      });
+      if (resp.ok) location.reload();
+    }
+
+    async function disconnect(service) {
+      await fetch(`/disconnect/${service}`, {method: 'POST'});
+      location.reload();
+    }
+
+    async function loadLibrary() {
+      const content = document.getElementById('library-content');
+      const loading = document.getElementById('library-loading');
+      content.classList.add('hidden');
+      loading.classList.remove('hidden');
+
+      const endpoint = currentDirection === 'spotify_to_youtube'
+        ? '/api/spotify/library'
+        : '/api/youtube/library';
+
+      try {
+        const resp = await fetch(endpoint);
+        const data = await resp.json();
+        if (data.error) throw new Error(data.error);
+        libraryData = data;
+        renderLibrary(data);
+        loading.classList.add('hidden');
+        content.classList.remove('hidden');
+      } catch (e) {
+        loading.textContent = `Error: ${e.message}`;
+      }
+    }
+
+    function renderLibrary(data) {
+      document.getElementById('library-user').textContent = data.user ? `Logged in as ${data.user}` : '';
+      const list = document.getElementById('playlist-list');
+      list.innerHTML = '';
+
+      // Liked songs (Spotify only)
+      if (data.liked_songs !== undefined) {
+        list.innerHTML += `
+          <label class="playlist-item">
+            <input type="checkbox" data-type="liked" data-id="" data-name="Liked Songs" checked>
+            <span class="playlist-name">Liked Songs</span>
+            <span class="playlist-count">${data.liked_songs} songs</span>
+          </label>`;
+      }
+
+      for (const pl of data.playlists) {
+        list.innerHTML += `
+          <label class="playlist-item">
+            <input type="checkbox" data-type="playlist" data-id="${pl.id}" data-name="${pl.name.replace(/"/g, '&quot;')}" checked>
+            <span class="playlist-name">${pl.name}</span>
+            <span class="playlist-count">${pl.tracks} songs</span>
+          </label>`;
+      }
+    }
+
+    function toggleAll() {
+      const checked = document.getElementById('select-all').checked;
+      document.querySelectorAll('#playlist-list input[type=checkbox]').forEach(cb => cb.checked = checked);
+    }
+
+    async function startTransfer() {
+      const checkboxes = document.querySelectorAll('#playlist-list input[type=checkbox]:checked');
+      const items = Array.from(checkboxes).map(cb => ({
+        type: cb.dataset.type,
+        id: cb.dataset.id,
+        name: cb.dataset.name,
+      }));
+
+      if (!items.length) return alert('Select at least one playlist');
+
+      // Show progress
+      document.getElementById('transfer-section').classList.add('hidden');
+      const progressSection = document.getElementById('progress-section');
+      progressSection.classList.remove('hidden');
+
+      const resp = await fetch('/api/transfer', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({direction: currentDirection, items}),
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json();
+        alert(err.error || 'Transfer failed to start');
+        return;
+      }
+
+      // Listen for progress via SSE
+      const source = new EventSource('/api/transfer/progress');
+      const log = document.getElementById('progress-log');
+      const bar = document.getElementById('progress-bar');
+      const text = document.getElementById('progress-text');
+      let totalNotFound = [];
+
+      source.onmessage = (event) => {
+        const evt = JSON.parse(event.data);
+
+        if (evt.type === 'playlist_start') {
+          log.innerHTML += `<div class="log-header">Transferring: ${evt.data.name}</div>`;
+          log.scrollTop = log.scrollHeight;
+        }
+
+        if (evt.type === 'track') {
+          const d = evt.data;
+          const pct = Math.round((d.current / d.total) * 100);
+          bar.style.width = pct + '%';
+          text.textContent = `${d.current} / ${d.total} — ${d.track}`;
+
+          const icon = d.status === 'added' ? '+' : d.status === 'not_found' ? '?' : d.status === 'quota_exceeded' ? '!' : 'x';
+          const cls = d.status === 'added' ? 'success' : d.status === 'quota_exceeded' ? 'warning' : 'fail';
+          log.innerHTML += `<div class="log-entry ${cls}"><span class="log-icon">${icon}</span> ${d.track}</div>`;
+          log.scrollTop = log.scrollHeight;
+        }
+
+        if (evt.type === 'playlist_done') {
+          const d = evt.data;
+          log.innerHTML += `<div class="log-summary">${d.name}: ${d.added} added, ${d.not_found.length} not found${d.quota_hit ? ' (quota limit reached — run again tomorrow)' : ''}</div>`;
+          totalNotFound = totalNotFound.concat(d.not_found);
+        }
+
+        if (evt.type === 'all_done' || evt.type === 'error') {
+          source.close();
+          bar.style.width = '100%';
+          text.textContent = '';
+          const doneDiv = document.getElementById('progress-done');
+          doneDiv.classList.remove('hidden');
+
+          if (evt.type === 'error') {
+            document.getElementById('done-message').textContent = `Error: ${evt.data.message}`;
+          } else {
+            document.getElementById('done-message').textContent = 'Transfer complete!';
+          }
+
+          if (totalNotFound.length) {
+            const nfList = document.getElementById('not-found-list');
+            nfList.innerHTML = `<p>${totalNotFound.length} tracks not found:</p><ul>${
+              totalNotFound.map(t => `<li>${t}</li>`).join('')
+            }</ul>`;
+          }
+        }
+      };
+    }
+
+    // Auto-load library if both connected
+    {% if spotify_connected and youtube_connected %}
+    loadLibrary();
+    {% endif %}
+  </script>
+</body>
+</html>

@@ -1,0 +1,389 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #0a0a0a;
+  color: #e0e0e0;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.subtitle {
+  color: #888;
+  margin-top: 4px;
+}
+
+/* Cards */
+.card {
+  background: #161616;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.card h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 16px;
+}
+
+.hidden { display: none !important; }
+.dimmed { opacity: 0.4; pointer-events: none; }
+
+/* Setup */
+.hint {
+  color: #666;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.setup-group {
+  margin-bottom: 20px;
+}
+
+.setup-group h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ccc;
+  margin-bottom: 8px;
+}
+
+.setup-group ol {
+  color: #999;
+  font-size: 13px;
+  margin-left: 20px;
+  margin-bottom: 10px;
+  line-height: 1.6;
+}
+
+.setup-group a {
+  color: #4e9bff;
+}
+
+.setup-group code {
+  background: #222;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #aaa;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.input-row input {
+  flex: 1;
+  background: #222;
+  border: 1px solid #333;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #e0e0e0;
+  font-size: 14px;
+  outline: none;
+}
+
+.input-row input:focus {
+  border-color: #4e9bff;
+}
+
+.config-link {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.config-link a {
+  color: #666;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.config-link a:hover { color: #999; }
+
+/* Buttons */
+.btn {
+  display: inline-block;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  border: none;
+  transition: all 0.15s;
+}
+
+.btn.primary {
+  background: #1db954;
+  color: #fff;
+}
+
+.btn.primary:hover { background: #1ed760; }
+
+.btn.outline {
+  background: transparent;
+  border: 1px solid #444;
+  color: #aaa;
+}
+
+.btn.outline:hover { border-color: #888; color: #fff; }
+
+.btn.small { padding: 6px 12px; font-size: 12px; }
+
+.btn.big {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  font-size: 16px;
+  margin-top: 16px;
+}
+
+.btn.direction {
+  background: #222;
+  color: #888;
+  border: 1px solid #333;
+  flex: 1;
+}
+
+.btn.direction.active {
+  background: #1a1a2e;
+  color: #4e9bff;
+  border-color: #4e9bff;
+}
+
+/* Connect row */
+.connect-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.service {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #1a1a1a;
+  padding: 16px;
+  border-radius: 10px;
+}
+
+.service-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.spotify-icon { background: #1db954; color: #fff; }
+.youtube-icon { background: #ff0000; color: #fff; }
+
+.service-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.service-info strong { color: #fff; font-size: 14px; }
+.service-info span { font-size: 12px; color: #888; }
+.connected { color: #1db954 !important; }
+
+.arrow {
+  font-size: 24px;
+  color: #444;
+  flex-shrink: 0;
+}
+
+/* Direction picker */
+.direction-picker {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+/* Library list */
+.library-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #888;
+}
+
+.select-all-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.playlist-list {
+  max-height: 400px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+
+.playlist-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.playlist-item:hover { background: #1a1a1a; }
+
+.playlist-item input[type=checkbox] {
+  accent-color: #1db954;
+  width: 16px;
+  height: 16px;
+}
+
+.playlist-name {
+  flex: 1;
+  font-size: 14px;
+  color: #ddd;
+}
+
+.playlist-count {
+  font-size: 12px;
+  color: #666;
+}
+
+/* Loading */
+.loading {
+  text-align: center;
+  color: #888;
+  padding: 40px;
+}
+
+/* Progress */
+.progress-bar-container {
+  background: #222;
+  border-radius: 6px;
+  height: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.progress-bar {
+  background: linear-gradient(90deg, #1db954, #4e9bff);
+  height: 100%;
+  width: 0%;
+  transition: width 0.3s;
+  border-radius: 6px;
+}
+
+.progress-text {
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress-log {
+  background: #111;
+  border-radius: 8px;
+  padding: 12px;
+  max-height: 300px;
+  overflow-y: auto;
+  font-family: "SF Mono", "Fira Code", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+.log-header {
+  color: #4e9bff;
+  font-weight: 600;
+  margin: 8px 0 4px;
+}
+
+.log-entry { color: #888; }
+.log-entry.success { color: #1db954; }
+.log-entry.fail { color: #ff4444; }
+.log-entry.warning { color: #ffaa00; }
+
+.log-icon {
+  display: inline-block;
+  width: 16px;
+  text-align: center;
+}
+
+.log-summary {
+  color: #ccc;
+  font-weight: 600;
+  margin: 8px 0;
+  padding-top: 8px;
+  border-top: 1px solid #222;
+}
+
+#progress-done {
+  text-align: center;
+  padding: 20px 0;
+}
+
+#progress-done h3 {
+  color: #1db954;
+  margin-bottom: 16px;
+}
+
+.not-found-list {
+  text-align: left;
+  font-size: 12px;
+  color: #888;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-bottom: 16px;
+}
+
+.not-found-list ul {
+  margin-left: 20px;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .connect-row { flex-direction: column; }
+  .arrow { transform: rotate(90deg); }
+  .input-row { flex-direction: column; }
+  .direction-picker { flex-direction: column; }
+}

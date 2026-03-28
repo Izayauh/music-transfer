@@ -1,0 +1,21 @@
+# Credentials and tokens — NEVER commit these
+config.json
+tokens.json
+yt_token.pickle
+oauth.json
+client_secret*.json
+
+# Progress/state
+transfer_progress.json
+not_found_tracks.txt
+
+# User data
+my_spotify_data/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+.venv/
